@@ -61,7 +61,10 @@ export const config = {
     }]],
     reporters: [
         'spec',
-        ['junit', { outputDir: 'junit-results' }],
+        ['junit', {
+            outputDir: 'junit-results',
+            outputFileFormat: ({ cid }) => `results-${cid}.xml`,
+        }],
         ['allure', {
             outputDir: 'allure-results',
             disableWebdriverStepsReporting: true,
