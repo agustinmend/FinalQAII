@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.apk
+*.aab
+allure-results/
+allure-report/
+logs/
+reports/
+artifacts/
+.browserstack/
+*.log

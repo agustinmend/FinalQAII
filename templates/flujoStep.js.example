@@ -1,0 +1,12 @@
+// Copia en features/step_definitions/flujoStep.js
+import { When, Then } from '@wdio/cucumber-framework';
+import { expect } from '@wdio/globals';
+import PantallaPage from '../../pageObjects/pantallaPage.js';
+
+When('Completo el formulario con {string}', async (valor) => {
+  await PantallaPage.completarFormulario(valor);
+});
+
+Then('El resultado del formulario es {string}', async (resultadoEsperado) => {
+  await expect(PantallaPage.resultado).toHaveText(resultadoEsperado);
+});

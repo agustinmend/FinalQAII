@@ -1,0 +1,9 @@
+Feature: Funcionalidad del examen
+  @flujo
+  Scenario Outline: Completar el formulario con "<dato>"
+    When Completo el formulario con "<dato>"
+    Then El resultado del formulario es "<resultado>"
+
+    Examples:
+      | dato    | resultado            |
+      | ejemplo | Operación completada |
