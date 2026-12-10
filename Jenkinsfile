@@ -48,6 +48,10 @@ pipeline {
             when { expression { params.EJECUTAR_PRUEBAS } }
             steps {
                 script {
+                    if (params.TARGET == 'local' && !params.APP_PATH?.trim() &&
+                        (!params.APP_PACKAGE?.trim() || !params.APP_ACTIVITY?.trim())) {
+                        error('Modo local: completa APP_PACKAGE y APP_ACTIVITY, o indica la APK en APP_PATH.')
+                    }
                     ejecutar('npm run clean:allure')
                     env.TESTS_STARTED = 'true'
                     withEnv(["CUCUMBER_TAGS=${params.TAGS}", "BROWSERSTACK_BUILD_NAME=QAII-${env.BUILD_NUMBER}"]) {
