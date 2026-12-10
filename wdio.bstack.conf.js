@@ -13,6 +13,8 @@ export const config = {
     capabilities: [{
         platformName: 'android',
         'appium:automationName': 'UiAutomator2',
+        'appium:autoGrantPermissions': true,
+        'appium:newCommandTimeout': 300,
         'appium:app': process.env.BROWSERSTACK_APP_ID,
         'bstack:options': {
             deviceName: process.env.BROWSERSTACK_DEVICE,
