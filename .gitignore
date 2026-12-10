@@ -6,8 +6,6 @@ node_modules/
 *.aab
 allure-results/
 allure-report/
-logs/
-reports/
-artifacts/
+junit-results/
 .browserstack/
 *.log

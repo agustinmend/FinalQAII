@@ -1,251 +1,89 @@
-# Examen final QA II — automatización Android
+# Examen QA II — Appium + WebdriverIO + Cucumber
 
-Base preparada con JavaScript, WebdriverIO 9, Appium 3, UiAutomator2, Page Objects, Cucumber, Mocha, Allure y Jenkins. `package-lock.json` fija la instalación reproducible con `npm ci`.
+Proyecto en blanco con dependencias instaladas, imports ES, Appium/UiAutomator2, capturas por paso, Allure y pipeline Jenkins.
 
-La configuración principal usa **Cucumber**, como en la última parte del avance del docente. Mocha tiene otro archivo de configuración. Todo el proyecto usa **módulos ES**: `import` y `export default`, con `"type": "module"` en `package.json`. Los imports locales incluyen `.js`, como en los ejemplos del docente.
+```text
+features/
+  step_definitions/
+pageObjects/
+wdio.conf.js
+wdio.bstack.conf.js
+Jenkinsfile
+package.json
+package-lock.json
+.env.example
+.gitignore
+README.md
+```
 
-## Ejecutar ahora, con los comandos de clase
+No incluye escenarios ni selectores de otra aplicación. `node_modules/` contiene dependencias; los resultados Allure/JUnit se crean al ejecutar y están excluidos de Git.
 
-Las dependencias ya están instaladas. El `.env` local apunta a **Reloj**, instalada en tu emulador `emulator-5554`, Android **17 / API 37**. Cumple el mínimo Android 15 del docente. Abre el AVD desde Android Studio si está cerrado y ejecuta en esta carpeta:
+## Cuando recibas la app
+
+1. Coloca la APK donde prefieras y configura `APP_PATH` en `.env`. Alternativa para app instalada: `APP_PACKAGE` y `APP_ACTIVITY`, con `APP_PATH` vacío.
+2. Escribe los `.feature` en `features/`, pasos en `features/step_definitions/` y Page Objects en `pageObjects/`.
+3. Usa `import` y `export default`; los imports locales terminan en `.js`.
+4. Los datos variables y resultados esperados van en el `.feature`, con parámetros `{string}` en los steps. `Scenario Outline` y `Examples` permiten cambiar una hora, usuario o monto sin modificar JavaScript. Incluye los parámetros en el título del Scenario Outline para distinguir las filas en Allure.
 
 ```powershell
 adb start-server
 adb devices -l
-npm run doctor
-npx wdio run wdio.conf.js --cucumberOpts.tagExpression="@smoke"
-npx allure serve allure-results
-```
-
-El comando es **`adb start-server`**, no `adb serve`. El dispositivo debe aparecer como `device`, no `offline`. `allure serve` mantiene abierta la terminal; se detiene con Ctrl+C.
-
-`tagExpression` funciona con la versión fijada, aunque Cucumber avisa que está deprecado. Alternativa actual: `--cucumberOpts.tags="@smoke"`. Se conserva el comando del docente para la exposición.
-
-Si PowerShell bloquea `npm.ps1` o `npx.ps1`, usa **`npm.cmd` / `npx.cmd`** en estos mismos comandos, sin cambiar políticas de Windows.
-
-Para reinstalar en otra carpeta/equipo: `npm ci`. No vuelvas a ejecutar `npm init -y` ni `npx wdio config`: la estructura ya está configurada. Appium y UiAutomator2 son dependencias locales; no necesitas otra instalación global.
-
-```powershell
-npx appium -v
-npx appium driver list --installed
-npx appium driver doctor uiautomator2
-```
-
-## Al recibir la aplicación del examen
-
-1. Guarda la APK en `apps/examen.apk`.
-2. Cambia `.env` así; `APP_PATH` tiene prioridad sobre paquete/actividad:
-
-```dotenv
-APP_PATH=apps/examen.apk
-APP_PACKAGE=
-APP_ACTIVITY=
-ANDROID_UDID=emulator-5554
-ANDROID_VERSION=
-APPIUM_EXTERNAL=false
-APPIUM_PORT=4723
-```
-
-3. Ejecuta `npm run doctor` y el smoke para comprobar instalación y sesión.
-4. Inspecciona la app y escribe los casos solicitados. El smoke incluido comprueba sesión y jerarquía; no sustituye las validaciones funcionales del examen.
-
-Si la app ya está instalada, deja `APP_PATH=` y completa `APP_PACKAGE` y `APP_ACTIVITY`. Abre manualmente la app y obtén el foco y la versión real:
-
-```powershell
-adb -s emulator-5554 shell dumpsys window | Select-String 'mCurrentFocus|mFocusedApp'
-adb -s emulator-5554 shell getprop ro.build.version.release
-```
-
-En Windows, `Select-String` reemplaza a `grep`. Si el foco es `paquete/actividad`, copia ambas partes a las variables. No reutilices el paquete de Reloj para otra app.
-
-Deja `ANDROID_VERSION` vacío para detectar la versión real; no necesitas conservar `17.0`. Cambia `ANDROID_UDID` según `adb devices` si usas otro dispositivo. `.env` está excluido de Git; `.env.example` contiene todos los campos. Las variables del sistema/Jenkins tienen prioridad sobre `.env`.
-
-## Appium Inspector
-
-Primera terminal, servidor manual:
-
-```powershell
-adb start-server
-npm run appium
-# Equivalente: npx appium --address 127.0.0.1 --port 4723
-```
-
-Segunda terminal:
-
-```powershell
-npm run inspector:capabilities
-```
-
-El script imprime las capabilities de `.env` y las guarda en `artifacts/inspector-capabilities.json`, con ruta absoluta de APK si corresponde. En Inspector usa **host `127.0.0.1`, puerto `4723`, path `/`** y pega ese JSON. Para Reloj:
-
-```json
-{
-  "platformName": "Android",
-  "appium:automationName": "UiAutomator2",
-  "appium:deviceName": "emulator-5554",
-  "appium:udid": "emulator-5554",
-  "appium:appPackage": "com.google.android.deskclock",
-  "appium:appActivity": "com.android.deskclock.DeskClock",
-  "appium:autoGrantPermissions": true,
-  "appium:newCommandTimeout": 300
-}
-```
-
-Cierra la sesión de Inspector antes de probar con WebdriverIO sobre el mismo emulador. Después elige:
-
-- Si mantienes el servidor manual abierto: `APPIUM_EXTERNAL=true` en `.env`.
-- Si quieres el servidor automático: detén el manual con Ctrl+C y usa `APPIUM_EXTERNAL=false`. WebdriverIO inicia y detiene Appium.
-
-Evita dos servidores en el puerto 4723.
-
-## Dónde escribir los casos
-
-| Archivo/carpeta | Uso |
-| --- | --- |
-| `wdio.conf.js` | Cucumber local: features y tags. |
-| `wdio.mocha.conf.js` | Mocha local: specs JavaScript. |
-| `wdio.bstack.conf.js` | Cucumber en BrowserStack; sin Appium local. |
-| `wdio.local.conf.js` | Capabilities locales y servidor. |
-| `wdio.shared.conf.js` | Reporters, hooks, timeouts y carga de pasos. |
-| `pageObjects/` | Selectores y acciones por pantalla. |
-| `features/` | Escenarios Gherkin. |
-| `features/step_definitions/` | Pasos Given/When/Then. |
-| `test/specs/` | Casos Mocha con describe/it. |
-| `templates/` | Ejemplos para copiar y adaptar; no se ejecutan. |
-
-Flujo: **feature → steps → Page Object → validación en Then**. Si te piden Mocha: **spec → Page Object → expect**. Copia las plantillas y quita `.example` cuando adaptes los selectores. Cada caso debe preparar sus datos sin depender del orden de otros escenarios. Para cambiar datos desde un `.feature`, usa Cucumber; los specs Mocha no leen Gherkin.
-
-```javascript
-import { $, expect } from '@wdio/globals';
-const boton = $('id=paquete:id/boton');
-const accesible = $('~Descripción del elemento');
-const texto = $('android=new UiSelector().text("Aceptar")');
-await boton.waitForDisplayed({ timeout: 10000 });
-await boton.click();
-await expect(texto).toBeDisplayed();
-```
-
-Prefiere `resource-id` o accessibility ID (`~`). Los XPath por posición, como `[3]`, dependen del orden de la lista. Usa esperas por condición en lugar de pausas fijas. Para ausencia, `await expect(elemento).not.toExist()` evita tratar cualquier error como éxito.
-
-### Cucumber
-
-```powershell
 npx wdio run wdio.conf.js
-npx wdio run wdio.conf.js --spec ./features/inicio.feature
-npx wdio run wdio.conf.js --cucumberOpts.tagExpression="@smoke"
-# Cuando escribas escenarios con esos tags:
-# npx wdio run wdio.conf.js --cucumberOpts.tagExpression="@addAlarm"
+npx wdio run wdio.conf.js --cucumberOpts.tagExpression="@nombreDelTag"
 ```
 
-### Mocha
+Estos comandos ejecutan escenarios: primero debes configurar la app y escribirlos. `tagExpression` conserva la sintaxis de clase; la versión instalada admite también `--cucumberOpts.tags`.
+
+`APPIUM_EXTERNAL=false`: WebdriverIO inicia Appium. Para Inspector ejecuta `npm run appium`, usa host `127.0.0.1`, puerto `4723`, path `/` y capabilities de la app real. Cierra la sesión de Inspector antes de ejecutar pruebas. Si mantienes ese servidor abierto, usa `APPIUM_EXTERNAL=true`.
+
+En Windows, para encontrar paquete/actividad de la app abierta:
 
 ```powershell
-npx wdio run wdio.mocha.conf.js --spec ./test/specs/inicio.js
+adb shell dumpsys window | Select-String 'mCurrentFocus|mFocusedApp'
 ```
 
-Un `.js` con `describe`/`it` usa `wdio.mocha.conf.js`; un `.feature` usa `wdio.conf.js`. `--spec` no cambia el framework por sí solo.
+## Capturas y Allure
 
-## Allure y resultados Jenkins
+`wdio.conf.js` captura antes/después de cada paso, incluidos fallos, y después de clics y entradas de datos para mostrar los estados intermedios del flujo. No necesitas escribir hooks en los steps.
 
 ```powershell
 npm run clean:allure
-npx wdio run wdio.conf.js --cucumberOpts.tagExpression="@smoke"
+npx wdio run wdio.conf.js --cucumberOpts.tagExpression="@nombreDelTag"
 npx allure serve allure-results
 ```
 
-Para conservar HTML:
+`npm run allure:generate` guarda HTML en `allure-report/`. `junit-results/` contiene XML para Jenkins. Esas carpetas son salidas de ejecución, no carpetas de código. En PowerShell puedes usar `npm.cmd` y `npx.cmd` si se bloquean los scripts `.ps1`.
+
+## BrowserStack: qué puedes preparar antes de tener la APK
+
+Puedes iniciar sesión y guardar las credenciales en Jenkins ahora. Para ejecutar automatización mobile necesitas una APK subida a **App Automate**, su `bs://` y un modelo/versión disponibles.
+
+1. Entra a [BrowserStack](https://www.browserstack.com/users/sign_in) con tu cuenta y abre **App Automate**.
+2. Ubica **Username** y **Access Key** de tu cuenta. La access key no es tu contraseña de inicio de sesión.
+3. En Jenkins guarda una credencial **Username with password**: usuario BrowserStack y access key. ID: `browserstack-credentials`.
+4. Cuando tengas la APK, usa **Upload App** en App Automate y copia el identificador `bs://...`.
+5. Elige un modelo y versión del catálogo (Android 15 o superior para el examen).
+6. Para ejecutar desde terminal, completa los campos `BROWSERSTACK_*` de `.env` y usa:
 
 ```powershell
-npm run allure:generate
-npm run allure:open
+npx wdio run wdio.bstack.conf.js --cucumberOpts.tagExpression="@nombreDelTag"
 ```
 
-Resultados crudos: `allure-results/`; HTML: `allure-report/`; XML Jenkins: `reports/junit/`; servidor Appium: `logs/`. Java es necesario para generar/abrir Allure.
+No necesitas Appium ni emulador local para la ejecución en BrowserStack. La configuración remota hereda los escenarios y las capturas de `wdio.conf.js`. No subas `.env` ni claves a GitHub.
 
-Se adjunta una captura **antes y después de cada paso Gherkin**, tanto si pasa como si falla. También se captura después de clics, `setValue`, `addValue`, limpieza de campos, retroceso, gestos y comandos móviles. Así, un paso que ingresa varios datos deja evidencia de los estados intermedios. Las capturas tienen nombre y número de orden dentro del paso en Allure; no debes agregarlas manualmente a cada step. En Mocha se captura al inicio/fin del caso y después de las mismas acciones.
+## Jenkins desde GitHub
 
-El hook evita capturas recursivas. Para una acción especial no incluida puedes usar `import { capturarPantalla } from '../../support/evidence.js'` y `await capturarPantalla('Descripción de la pantalla')`.
+1. Inicia sesión en [Jenkins local](http://localhost:8080/).
+2. **New Item → Pipeline**. Nombre sugerido: `QAII-Mobile`.
+3. **Pipeline script from SCM → Git**.
+4. Repository URL: `https://github.com/agustinmend/FinalQAII.git`; rama `*/main`; Script Path `Jenkinsfile`. Si el repositorio es privado, selecciona su credencial GitHub.
+5. Guarda y ejecuta. El valor inicial `EJECUTAR_PRUEBAS=false` comprueba checkout, Node, Java, instalación con `npm ci` y carga de configuraciones. No intenta una prueba sin APK ni escenarios.
+6. Cuando estén la app y los escenarios: **Build with Parameters**, activa `EJECUTAR_PRUEBAS`, elige `TARGET=browserstack` y completa `BROWSERSTACK_APP_ID`, `BROWSERSTACK_DEVICE`, `BROWSERSTACK_OS_VERSION` y el tag.
 
-## Cambiar datos editando solo el feature
+Plugins: Pipeline, Git, Credentials Binding y JUnit. El agente necesita Node 22.12+ o 24+, npm y Java en PATH. Para el modo local necesita también SDK Android y acceso al emulador.
 
-Las plantillas usan `Scenario Outline` y `Examples`: los datos entran a los steps como `{string}` y se pasan al Page Object. No fijes horas, usuarios, montos ni resultados esperados en el JavaScript de los pasos.
+Allure genera HTML y archiva evidencia incluso si fallan pruebas. Para el enlace **Allure Report** en el build, instala **Allure Jenkins Plugin**, configura **Allure Commandline 2** en Manage Jenkins → Tools y activa `PUBLISH_ALLURE`.
 
-Ejemplo real opcional para la app de Reloj instalada: [`examples/alarma.feature`](examples/alarma.feature).
+Después de cambiar un feature, haz commit/push y ejecuta otro build para que Jenkins descargue el cambio. No hay webhook configurado.
 
-```gherkin
-Scenario Outline: Ingresar y comprobar <hora>:<minuto> <periodo> sin guardar la alarma
-  Given Estoy en la pestaña de alarmas
-  When Abro el formulario de una nueva alarma
-  And Ingreso "<hora>" horas y "<minuto>" minutos del período "<periodo>"
-  Then El formulario muestra "<hora>":"<minuto>" del período "<periodo>"
-  When Cancelo la creación de la alarma
-  Then El formulario de alarma está cerrado
-
-  Examples:
-    | hora | minuto | periodo |
-    | 07   | 00     | AM      |
-```
-
-Cambiar `07` por `06` modifica tanto la entrada como la validación sin tocar Page Object ni steps. El archivo incluye dos filas de demostración (06 y 07); puedes conservar una o agregar otros casos. Se cancela al finalizar para no dejar alarmas activadas. El ejemplo está fuera de `features/` para que no se ejecute por accidente con la APK del examen.
-
-```powershell
-npx wdio run wdio.conf.js --spec ./examples/alarma.feature --cucumberOpts.tagExpression="@cancelAlarm"
-```
-
-Requiere el `.env` apuntando a Reloj. Está adaptado a la versión instalada y al selector accesible `Add alarm`; otra versión o idioma puede necesitar nuevos selectores. Las plantillas genéricas en `templates/` siguen el mismo patrón de datos y resultado esperado en `Examples`.
-
-`clean:allure` limpia resultados, HTML y JUnit anteriores. Limpia antes de una corrida nueva. Si ejecutas Cucumber y después Mocha sin limpiar, Allure acumula ambos, pero el XML del mismo worker puede reemplazarse; Jenkins ejecuta una suite por build.
-
-## BrowserStack y Jenkins
-
-Pipeline: [`Jenkinsfile`](Jenkinsfile). Guía de configuración, ejecución sin Git y credenciales: [`docs/JENKINS.md`](docs/JENKINS.md).
-
-BrowserStack requiere App Automate, usuario, access key, APK subida y dispositivo disponible. Agrega los campos de `.env.example` a tu `.env`:
-
-```dotenv
-BROWSERSTACK_USER=
-BROWSERSTACK_KEY=
-BROWSERSTACK_APP_ID=
-BROWSERSTACK_DEVICE=
-BROWSERSTACK_OS_VERSION=
-BROWSERSTACK_LOCAL=false
-```
-
-Sube la APK desde el dashboard o con el script preparado:
-
-```powershell
-npm run browserstack:upload -- ./apps/examen.apk
-```
-
-Copia el `BROWSERSTACK_APP_ID=bs://...` devuelto y selecciona modelo/versión del catálogo de tu cuenta. Después:
-
-```powershell
-npm run test:bstack -- --cucumberOpts.tagExpression="@smoke"
-```
-
-El servicio BrowserStack se usa solo en la configuración remota. `BROWSERSTACK_LOCAL=true` habilita túnel para un backend privado; no hace falta para servicios públicos. También se generan Allure y JUnit.
-
-## Problemas habituales
-
-| Síntoma | Acción |
-| --- | --- |
-| `APK no encontrada` | Corrige `APP_PATH`, guarda el archivo o configura paquete/actividad. |
-| Dispositivo ausente/offline | Abre el AVD, espera el arranque y revisa `adb devices -l`. |
-| Puerto 4723 ocupado | Cierra el servidor manual o usa `APPIUM_EXTERNAL=true`. |
-| SDK/JDK no encontrados | Define `ANDROID_HOME` y `JAVA_HOME` para el usuario que ejecuta y reinicia terminal/agente. |
-| Step no definido | Revisa texto exacto y carpeta de steps. La carga ya contempla espacios en esta ruta Windows. |
-| Elemento no encontrado | Inspecciona app, versión, idioma y estado previo; espera visibilidad. |
-| Jenkins no ve el emulador | Su agente puede usar otro usuario. Usa tu sesión o BrowserStack. |
-
-## Alcance
-
-El aviso del examen es automatización mobile; esta base se centra en ese stack. Ramp-Up/Steady State, Ramp-Up/Ramp-Down, Constant Load y Spike Load son perfiles de carga. k6/Gatling pueden probar APIs/backends, pero no reemplazan Appium para operar la interfaz Android. No se ejecutaron cargas contra servicios externos.
-
-## Referencias oficiales
-
-- [Requisitos UiAutomator2](https://appium.github.io/appium-uiautomator2-driver/latest/getting-started/)
-- [Servicio Appium de WebdriverIO](https://webdriver.io/docs/appium-service)
-- [Allure reporter](https://webdriver.io/docs/allure-reporter)
-- [JUnit reporter](https://webdriver.io/docs/junit-reporter)
-- [Subir APK a BrowserStack](https://www.browserstack.com/docs/app-automate/appium/upload-app-from-filesystem)
-- [Sintaxis Jenkins Pipeline](https://www.jenkins.io/doc/book/pipeline/syntax/)
-- [Paso Allure de Jenkins](https://www.jenkins.io/doc/pipeline/steps/allure-jenkins-plugin/)
+Referencias: [subida de APK a App Automate](https://www.browserstack.com/docs/app-automate/appium/upload-app-from-filesystem), [Pipeline desde SCM](https://www.jenkins.io/doc/book/pipeline/getting-started/).
