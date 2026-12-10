@@ -23,7 +23,6 @@ pipeline {
         string(name: 'BROWSERSTACK_APP_ID', defaultValue: '', description: 'bs:// de la APK subida a App Automate.')
         string(name: 'BROWSERSTACK_DEVICE', defaultValue: '', description: 'Modelo exacto disponible en App Automate.')
         string(name: 'BROWSERSTACK_OS_VERSION', defaultValue: '', description: 'Versión disponible para el modelo, Android 15 o superior.')
-        booleanParam(name: 'PUBLISH_ALLURE', defaultValue: false, description: 'Activar si Allure Jenkins Plugin y Allure Commandline están configurados.')
     }
     environment {
         CI = 'true'
@@ -74,9 +73,10 @@ pipeline {
                 if (env.TESTS_STARTED == 'true') {
                     catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') { ejecutar('npm run allure:generate') }
                     catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') { junit testResults: 'junit-results/*.xml', allowEmptyResults: false }
-                    if (params.PUBLISH_ALLURE && fileExists('allure-results')) {
+                    if (fileExists('allure-results')) {
                         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                            allure results: [[path: 'allure-results']], reportBuildPolicy: 'ALWAYS'
+                            allure allureVersion: '2', commandline: 'Allure2', includeProperties: false,
+                                results: [[path: 'allure-results']], reportBuildPolicy: 'ALWAYS'
                         }
                     }
                     archiveArtifacts artifacts: 'allure-results/**,allure-report/**,junit-results/**', allowEmptyArchive: true

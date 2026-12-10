@@ -82,7 +82,9 @@ No necesitas Appium ni emulador local para la ejecución en BrowserStack. La con
 
 Plugins: Pipeline, Git, Credentials Binding y JUnit. El agente necesita Node 22.12+ o 24+, npm y Java en PATH. Para el modo local necesita también SDK Android y acceso al emulador.
 
-Allure genera HTML y archiva evidencia incluso si fallan pruebas. Para el enlace **Allure Report** en el build, instala **Allure Jenkins Plugin**, configura **Allure Commandline 2** en Manage Jenkins → Tools y activa `PUBLISH_ALLURE`.
+La pipeline publica siempre el enlace **Allure Report** cuando se ejecutan pruebas, incluso si fallan. Requiere **Allure Jenkins Plugin** y una herramienta **Allure Commandline 2** con nombre exacto `Allure2` en Manage Jenkins → Tools. No depende de un parámetro opcional.
+
+En este equipo puedes desmarcar la instalación automática y usar como Home la distribución ya instalada por npm: `C:\ProgramData\Jenkins\.jenkins\workspace\FinalQAII\node_modules\allure-commandline\dist`. Esa carpeta contiene `bin/allure.bat` y se repone con `npm ci` antes de generar el reporte. Tras el build, abre **Allure Report → Suites → escenario → paso → captura** dentro de Jenkins.
 
 Después de cambiar un feature, haz commit/push y ejecuta otro build para que Jenkins descargue el cambio. No hay webhook configurado.
 
