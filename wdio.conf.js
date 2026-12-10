@@ -2,26 +2,9 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browser } from '@wdio/globals';
-import { addAttachment } from '@wdio/allure-reporter';
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
 if (existsSync(resolve(projectDir, '.env'))) process.loadEnvFile(resolve(projectDir, '.env'));
-
-let capturando = false;
-let numeroCaptura = 0;
-
-async function capturarPantalla(nombre) {
-    if (capturando) return;
-    capturando = true;
-    try {
-        const imagen = await browser.takeScreenshot();
-        await addAttachment(`${++numeroCaptura}. ${nombre}`, Buffer.from(imagen, 'base64'), 'image/png');
-    } catch (error) {
-        console.warn(`No se pudo capturar la pantalla: ${error.message}`);
-    } finally {
-        capturando = false;
-    }
-}
 
 const capabilities = {
     platformName: 'Android',
@@ -68,7 +51,7 @@ export const config = {
         ['allure', {
             outputDir: 'allure-results',
             disableWebdriverStepsReporting: true,
-            disableWebdriverScreenshotsReporting: true,
+            disableWebdriverScreenshotsReporting: false,
             useCucumberStepReporter: true,
         }],
     ],
@@ -88,15 +71,15 @@ export const config = {
             throw new Error('Configura APP_PATH o APP_PACKAGE y APP_ACTIVITY cuando recibas la app del examen.');
         }
     },
-    beforeStep: async (step) => {
-        await capturarPantalla(`Antes del paso: ${step.text}`);
-    },
-    afterStep: async (step, _scenario, { passed }) => {
-        await capturarPantalla(`${passed ? 'Después del paso' : 'Fallo en el paso'}: ${step.text}`);
-    },
-    afterCommand: async (comando) => {
-        if (['click', 'setValue', 'addValue', 'clearValue', 'back', 'hideKeyboard', 'performActions', 'releaseActions', 'execute'].includes(comando)) {
-            await capturarPantalla(`Después de ${comando}`);
+    // En el examen: await browser.takeScreenshot() al cambiar de pantalla
+    // o al completar un formulario con sus datos visibles.
+    afterStep: async (_step, _scenario, { passed }) => {
+        if (!passed) {
+            try {
+                await browser.takeScreenshot();
+            } catch (error) {
+                console.warn(`No se pudo capturar el fallo: ${error.message}`);
+            }
         }
     },
 };
