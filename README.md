@@ -1,6 +1,6 @@
 # Examen QA II — Appium + WebdriverIO + Cucumber
 
-Proyecto en blanco con dependencias instaladas, imports ES, Appium/UiAutomator2, capturas por paso, Allure y pipeline Jenkins.
+Proyecto en blanco con dependencias instaladas, imports ES, Appium/UiAutomator2, capturas de pantallas relevantes, Allure y pipeline Jenkins.
 
 ```text
 features/
@@ -44,7 +44,9 @@ adb shell dumpsys window | Select-String 'mCurrentFocus|mFocusedApp'
 
 ## Capturas y Allure
 
-`wdio.conf.js` captura antes/después de cada paso, incluidos fallos, y después de clics y entradas de datos para mostrar los estados intermedios del flujo. No necesitas escribir hooks en los steps.
+**Criterio acordado para el examen:** tomar una captura cuando cambia la pantalla y cuando se completa un formulario, mostrando los datos ingresados. No tomar capturas por cada clic, tecla o validación repetida sobre la misma pantalla.
+
+En esos puntos del flujo, dentro del Page Object o del step, usa `await browser.takeScreenshot()` (importa `browser` desde `@wdio/globals`). Allure la adjunta automáticamente al reporte. `wdio.conf.js` conserva una captura automática cuando falla un paso.
 
 ```powershell
 npm run clean:allure

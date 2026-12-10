@@ -13,11 +13,11 @@ pipeline {
     }
     parameters {
         booleanParam(name: 'EJECUTAR_PRUEBAS', defaultValue: false, description: 'Activar cuando estén la app y los escenarios del examen. Desactivado: solo comprueba checkout, dependencias y configuraciones.')
-        choice(name: 'TARGET', choices: ['local', 'browserstack'], description: 'Dónde ejecutar las pruebas mobile.')
-        string(name: 'TAGS', defaultValue: '@ensayo', description: 'Tag del feature; vacío ejecuta todos los escenarios.')
+        choice(name: 'TARGET', choices: ['browserstack', 'local'], description: 'Dónde ejecutar las pruebas mobile.')
+        string(name: 'TAGS', defaultValue: '', description: 'Tag del feature; vacío ejecuta todos los escenarios.')
         string(name: 'APP_PATH', defaultValue: '', description: 'Ruta absoluta de la APK en el agente Jenkins, solo modo local.')
-        string(name: 'APP_PACKAGE', defaultValue: 'com.google.android.deskclock', description: 'Paquete de una app ya instalada, solo modo local.')
-        string(name: 'APP_ACTIVITY', defaultValue: 'com.android.deskclock.DeskClock', description: 'Actividad de una app ya instalada, solo modo local.')
+        string(name: 'APP_PACKAGE', defaultValue: '', description: 'Paquete de una app ya instalada, solo modo local.')
+        string(name: 'APP_ACTIVITY', defaultValue: '', description: 'Actividad de una app ya instalada, solo modo local.')
         string(name: 'ANDROID_UDID', defaultValue: 'emulator-5554', description: 'Identificador de adb devices.')
         string(name: 'BROWSERSTACK_CREDENTIALS_ID', defaultValue: 'browserstack-credentials', description: 'Credentials de tipo Username with password: usuario + access key.')
         string(name: 'BROWSERSTACK_APP_ID', defaultValue: '', description: 'bs:// de la APK subida a App Automate.')
@@ -47,6 +47,10 @@ pipeline {
             when { expression { params.EJECUTAR_PRUEBAS } }
             steps {
                 script {
+                    if (params.TARGET == 'local' && !params.APP_PATH?.trim() &&
+                        (!params.APP_PACKAGE?.trim() || !params.APP_ACTIVITY?.trim())) {
+                        error('Modo local: completa APP_PACKAGE y APP_ACTIVITY, o indica la APK en APP_PATH.')
+                    }
                     ejecutar('npm run clean:allure')
                     env.TESTS_STARTED = 'true'
                     withEnv(["CUCUMBER_TAGS=${params.TAGS}", "BROWSERSTACK_BUILD_NAME=QAII-${env.BUILD_NUMBER}"]) {
@@ -56,11 +60,7 @@ pipeline {
                                 ejecutar('npm run test:bstack')
                             }
                         } else {
-                            // Esta rama solo ensaya Reloj. Funciona aunque el formulario antiguo llegue vacío.
-                            withEnv(["APP_PACKAGE=${params.APP_PACKAGE?.trim() ?: 'com.google.android.deskclock'}",
-                                     "APP_ACTIVITY=${params.APP_ACTIVITY?.trim() ?: 'com.android.deskclock.DeskClock'}"]) {
-                                ejecutar('npm test')
-                            }
+                            ejecutar('npm test')
                         }
                     }
                 }
